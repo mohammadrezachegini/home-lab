@@ -1,5 +1,0 @@
-gcp_project     = "terraform-gcp-438417"
-gcp_region1     = "us-central1"
-machine_type    = "e2-micro"
-environment     = "dev"
-business_divsion = "hr"

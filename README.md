@@ -1,192 +1,78 @@
 # DevOps Home Lab Projects
 
-Welcome to my DevOps learning journey! This repository contains hands-on projects and implementations that demonstrate my skills and continuous learning in DevOps engineering, cloud infrastructure, and modern software deployment practices.
+Welcome to my DevOps learning journey. This repository contains hands on projects and implementations that demonstrate my skills and continuous learning in DevOps engineering, cloud infrastructure, and modern software deployment practices.
 
 ## About Me
 
-I'm a junior DevOps engineer passionate about cloud technologies, automation, and infrastructure as code. This home lab serves as my practical learning environment where I experiment with industry-standard tools and best practices. I'm actively seeking opportunities to contribute to DevOps teams and grow my expertise in a professional setting.
+I am a junior DevOps engineer passionate about cloud technologies, automation, and infrastructure as code. This home lab serves as my practical learning environment where I experiment with industry standard tools and best practices. I am actively seeking opportunities to contribute to DevOps teams and grow my expertise in a professional setting.
 
-## Technologies & Skills
+## How this repository is organized
 
-This repository showcases my hands-on experience with:
-
-### Cloud Platforms
-- **AWS** - EC2, EKS, VPC, IAM, Load Balancers, Route53
-- **Google Cloud Platform (GCP)** - Compute Engine, GKE, Cloud Storage
-- **Azure** - ARM Templates, Bicep, Azure Pipelines, VMs, Web Apps
-
-### Container Orchestration
-- **Kubernetes** - Deployments, Services, Ingress, Storage, RBAC
-- **Amazon EKS** - Managed Kubernetes clusters
-- **Docker** - Containerization and multi-stage builds
-- **Helm** - Kubernetes package management
-
-### Infrastructure as Code
-- **Terraform** - Multi-cloud provisioning (AWS, GCP, Kubernetes, Terraform Cloud)
-- **CloudFormation** - AWS native IaC
-- **Ansible** - Configuration management and automation
-- **Azure ARM / Bicep** - Azure native IaC
-
-### CI/CD & GitOps
-- **GitHub Actions** - Workflow automation and custom actions
-- **Jenkins** - Pipeline automation, multi-branch workflows
-- **GitLab CI/CD** - Automated testing and deployment
-- **ArgoCD** - GitOps continuous delivery
-- **Azure Pipelines** - Azure DevOps CI/CD
-
-### Monitoring & Observability
-- **Prometheus** - Metrics collection and alerting
-- **Grafana** - Visualization and dashboards
-- **Alertmanager** - Alert routing and management
-- **AWS CloudWatch** - Cloud-native monitoring
-- **ELK Stack** - Elasticsearch, Logstash, Kibana
-
-### Security
-- **HashiCorp Vault** - Secrets management
-- **IAM Least Privilege** - Fine-grained access control
-- **RBAC** - Role-based access control in Kubernetes
-
-### AI & Local Models
-- **Phi-3.5 Mini Instruct** - Running local LLMs with Docker
-
-### Application Development
-- **Django** - REST API development
-- **Node.js** - JavaScript backend applications
-- **Java** - Enterprise application deployment
-
-## Project Structure
+Organized by purpose, not by tool. Updated November 29, 2026.
 
 ```
 home-lab/
-├── 01-DevOps-Projects/             # Full end-to-end DevOps projects
-│   ├── Django-GitOps-AWS/          # Django app with GitOps on AWS (Terraform, K8s, Vault)
-│   ├── fullstack-gitops-argocd-project/  # Fullstack app with ArgoCD GitOps
-│   ├── microservices-ecommerce-project/  # Microservices ecommerce with Helm & Kubernetes
-│   └── nodejs-jenkins-elk-project/ # Node.js app with Jenkins CI/CD and ELK logging
-├── 02-Cloud-Projects/              # Cloud infrastructure projects
-│   ├── iam-least-privilege-project/ # IAM least privilege implementation
-│   └── multi-vpc-networking-project/ # Multi-cloud VPC networking (AWS, Azure, GCP)
-├── AI/                             # Local AI model deployments
-├── Ansible/                        # Configuration management playbooks
-├── AWS/                            # AWS standalone resources
-├── AWS-EKS/                        # Amazon EKS implementations
-├── Azure/                          # Azure cloud projects
-│   ├── ARM/                        # ARM template examples
-│   ├── Bicep/                      # Bicep IaC templates
-│   └── Pipeline/                   # Azure Pipelines configurations
-├── CloudFormation/                 # AWS infrastructure templates
-├── Django/                         # Python web framework projects
-├── Docker/                         # Containerization examples
-├── GitHubActions/                  # CI/CD workflow automation
-│   ├── 2024/
-│   └── 2025/
-├── GitLab/                         # GitLab CI/CD pipelines
-├── Java/                           # Java application deployments
-├── Jenkins/                        # CI/CD pipeline configurations
-├── K8S/
-│   └── K8S-Fundamentals/           # Core Kubernetes concepts
-├── Monitoring/                     # Prometheus & Grafana stack
-├── NodeJS/                         # Node.js applications
-├── Terraform/
-│   └── Terraform-Cloud/            # Terraform Cloud workspace management
-├── Terraform-On-AWS/               # AWS infrastructure with Terraform
-├── Terraform-On-GCP/               # GCP infrastructure with Terraform
-└── Terraform-on-K8S/               # Kubernetes resources via Terraform
+  00-Infrastructure/          The real lab setup
+    scripts/                  Setup scripts, including homelab-setup.sh
+    ansible/                  ansible-setup-project, networking, monitoring, registry, DNS
+    monitoring/               Prometheus and Grafana stack
+  01-DevOps-Projects/         Full end to end DevOps projects
+    Job-Board-API-Project/    One project, 2 repos: Job-Board-API plus its ansible-role-dev-toolchain
+    Django-GitOps-AWS/
+    GitOps-Platform/          Empty for now, Project 01 starts here
+    fullstack-gitops-argocd-project/
+    microservices-ecommerce-project/
+    microservice-ecommerce-python-project/
+    nodejs-jenkins-elk-project/
+    observability-platform-project/   Just a starter README for now
+  02-Cloud-Projects/          Cloud infrastructure projects
+    iam-least-privilege-project/
+    multi-vpc-networking-project/
+  03-Backend-Projects/        Application projects
+    Django/                   django-usr-api, Django-ProfilesRESTAPI, Django-Recipe-App-API, library-management-api
+    FastAPI/                  fastapi-metrics
+    NodeJS/
+    Java/
+  04-Learning-Labs/           Learning work, grouped by topic
+    cloud/                    AWS, GCP, Azure (ARM, Bicep, Pipeline)
+    kubernetes/               K8S fundamentals, AWS-EKS
+    containers/               Docker
+    iac/                      terraform (aws, gcp, k8s, cloud), CloudFormation
+    ci-cd/                    GitHubActions, GitLab, Jenkins, gitops-argocd
+    automation/               Ansible learning playbooks
+    ai/                       Local AI model work
+  99-Sandbox/                 Experiments and scratch code, safe to delete
+    test-code/
 ```
+
+Rules that keep it clean: one project, one home, with no copies in two places. Every real project gets a short README. venv, node_modules and .terraform are ignored, see .gitignore. Experiments start in 99-Sandbox and only move to 01, 02 or 03 when they become real projects.
 
 ## Featured Projects
 
-### End-to-End DevOps Projects
-- **[Django GitOps on AWS](01-DevOps-Projects/Django-GitOps-AWS/)** - Full pipeline: Django app deployed on EKS using Terraform, Vault for secrets, and GitOps workflows
-- **[Fullstack GitOps with ArgoCD](01-DevOps-Projects/fullstack-gitops-argocd-project/)** - Fullstack app (frontend + backend) with ArgoCD, Ansible, and Kubernetes
-- **[Microservices Ecommerce](01-DevOps-Projects/microservices-ecommerce-project/)** - Microservices architecture with Helm charts, Jenkinsfile CI/CD, and Kubernetes
-- **[Node.js Jenkins + ELK](01-DevOps-Projects/nodejs-jenkins-elk-project/)** - Node.js app with Jenkins CI/CD pipeline and ELK stack for centralized logging
+### End to End DevOps Projects
+* Job Board API Project, in 01-DevOps-Projects/Job-Board-API-Project. One project, 2 repos: the Job-Board-API app plus ansible-role-dev-toolchain, the Ansible role that sets up its dev machine
+* Django GitOps on AWS, in 01-DevOps-Projects/Django-GitOps-AWS. Django app deployed on EKS using Terraform, Vault for secrets, and GitOps workflows
+* Fullstack GitOps with ArgoCD, in 01-DevOps-Projects/fullstack-gitops-argocd-project
+* Microservices Ecommerce, in 01-DevOps-Projects/microservices-ecommerce-project. Helm charts, Jenkinsfile CI CD, and Kubernetes
+* Node.js Jenkins and ELK, in 01-DevOps-Projects/nodejs-jenkins-elk-project
 
 ### Cloud Infrastructure Projects
-- **[IAM Least Privilege](02-Cloud-Projects/iam-least-privilege-project/)** - Implementing fine-grained AWS IAM policies with Terraform and auditing
-- **[Multi-VPC Networking](02-Cloud-Projects/multi-vpc-networking-project/)** - Multi-cloud VPC networking across AWS, Azure, GCP, with on-prem VPN modules
+* IAM Least Privilege, in 02-Cloud-Projects/iam-least-privilege-project
+* Multi VPC Networking, in 02-Cloud-Projects/multi-vpc-networking-project
 
-### Kubernetes & Container Orchestration
-- **[Kubernetes Fundamentals](K8S/K8S-Fundamentals/)** - Core concepts including Pods, ReplicaSets, Deployments, and Services
-- **[EKS Cluster Management](AWS-EKS/)** - Production-grade EKS clusters with autoscaling, storage, monitoring, and Fargate
-- **[Microservices on EKS](AWS-EKS/Microservices-Deployment-on-EKS/)** - Full microservices deployment with canary releases and distributed tracing
+### Infrastructure and Learning
+* Lab setup, Ansible setup project and monitoring stack, in 00-Infrastructure
+* Kubernetes fundamentals and EKS, in 04-Learning-Labs/kubernetes
+* Terraform for AWS, GCP and Kubernetes, plus Terraform Cloud, in 04-Learning-Labs/iac/terraform
+* CI CD examples, in 04-Learning-Labs/ci-cd
 
-### CI/CD Pipelines
-- **[GitHub Actions](GitHubActions/)** - Workflow automation with custom actions (2024 & 2025)
-- **[Jenkins Pipelines](Jenkins/)** - Automated build and deployment workflows for Java, Node.js, Python, and PHP
-- **[GitLab CI/CD](GitLab/)** - Continuous integration and deployment automation
-- **[Azure Pipelines](Azure/Pipeline/)** - Azure DevOps CI/CD configurations
+## Technologies and Skills
 
-### Infrastructure as Code
-- **[AWS with Terraform](Terraform-On-AWS/)** - AWS infrastructure automation (ALB, NLB, VPC, CloudWatch, Autoscaling)
-- **[GCP with Terraform](Terraform-On-GCP/)** - Google Cloud resource provisioning with regional load balancers and Cloud SQL
-- **[Kubernetes with Terraform](Terraform-on-K8S/)** - Kubernetes resources via Terraform
-- **[Terraform Cloud](Terraform/Terraform-Cloud/)** - Remote state and workspace management
-- **[Azure ARM Templates](Azure/ARM/)** - Azure infrastructure with ARM templates (VMs, SQL, Web Apps, VMSS)
-- **[Azure Bicep](Azure/Bicep/)** - Modern Azure IaC with Bicep (VNets, NSGs, VMs, Storage)
-- **[Ansible Automation](Ansible/)** - Configuration management and server orchestration
-
-### Monitoring & Observability
-- **[Prometheus Stack](Monitoring/Prometheus/)** - Complete monitoring setup with Prometheus, Grafana, and Alertmanager
-
-### AI & Local Models
-- **[Local LLM with Docker](AI/)** - Running Phi-3.5 Mini Instruct model locally using Docker Compose
-
-### Application Development
-- **[Django REST APIs](Django/)** - Modern Python web applications (Profiles API, Recipe App API)
-- **[Node.js Applications](NodeJS/)** - JavaScript backend services including MERN stack, ecommerce, and REST APIs
-- **[Containerized Java Apps](Java/)** - Enterprise application deployment
-
-## Learning Focus Areas
-
-- Infrastructure automation and provisioning
-- Container orchestration with Kubernetes
-- CI/CD pipeline design and implementation
-- GitOps workflows with ArgoCD
-- Cloud-native application deployment
-- Multi-cloud architecture (AWS, GCP, Azure)
-- Security best practices, RBAC, and secrets management
-- Monitoring and observability
-- Local AI model deployment
-
-## Skills Demonstrated
-
-- Writing clean, maintainable infrastructure code
-- Implementing automated testing and deployment pipelines
-- Managing cloud resources efficiently
-- Troubleshooting distributed systems
-- Documentation and knowledge sharing
-- Version control with Git
-- Linux system administration
-
-## Getting Started
-
-Each project directory contains its own README with:
-- Project objectives and learning goals
-- Prerequisites and setup instructions
-- Step-by-step implementation guides
-- Architecture diagrams and explanations
-- Troubleshooting tips
-
-Feel free to explore individual projects to see detailed implementations!
+Cloud: AWS, GCP, Azure. Containers and orchestration: Kubernetes, EKS, Docker, Helm. Infrastructure as code: Terraform, CloudFormation, Ansible, ARM and Bicep. CI CD and GitOps: GitHub Actions, Jenkins, GitLab CI CD, ArgoCD, Azure Pipelines. Monitoring: Prometheus, Grafana, Alertmanager, CloudWatch, ELK. Security: Vault, IAM least privilege, Kubernetes RBAC. Applications: Django, FastAPI, Node.js, Java. AI: local LLM deployment with Docker.
 
 ## Career Goals
 
-I'm actively seeking junior DevOps or Cloud Engineer positions where I can:
-- Apply and expand my infrastructure automation skills
-- Work with modern cloud-native technologies
-- Contribute to CI/CD pipeline development
-- Learn from experienced engineers
-- Grow into a well-rounded DevOps professional
+I am actively seeking junior DevOps or Cloud Engineer positions where I can apply and expand my infrastructure automation skills, work with modern cloud native technologies, contribute to CI CD pipeline development, learn from experienced engineers, and grow into a well rounded DevOps professional.
 
-## Connect With Me
-
-I'm always eager to learn, collaborate, and discuss DevOps practices. If you're reviewing this repository as part of a hiring process or are interested in my work, I'd love to connect!
-
----
-
-**Note**: This is a living repository that grows as I learn new technologies and practices. Projects are continuously updated with improvements and new features.
-
-**Status**: Actively maintained and expanding
-**Last Updated**: March 2026
-.
+Status: Actively maintained and expanding
+Last Updated: November 2026
