@@ -1,0 +1,21 @@
+[
+  {
+    "name": "reza",
+    "phone": "4234",
+    "email": "adf",
+    "tags": [
+      "ops",
+      "dev",
+      "mamad"
+    ]
+  },
+  {
+    "name": "mamad",
+    "phone": "234423",
+    "email": "asdf",
+    "tags": [
+      "reza",
+      "dev"
+    ]
+  }
+]
