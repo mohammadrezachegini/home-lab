@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: core
+  name: api
+  labels:
+    app: api
+    team: core
+spec:
+  replicas: 5
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      namespace: core
+      labels:
+        app: api
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.26
+          ports:
+            - containerPort: 80
+          env:
+            - name: LOG
+              value: debug
+          resources:
+            requests:
+              cpu: 50m
+            limits:
+              cpu: 100m
