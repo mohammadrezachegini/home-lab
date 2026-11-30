@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  namespace: core
+  name: rs-broken
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      namespace: core
+      labels:
+        app: api
+    spec:
+      containers:
+        - name: c
+          image: nginx:1.26
+
