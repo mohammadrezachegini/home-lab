@@ -1,0 +1,2 @@
+2
+The ReplicaSet adopted stray because it matches selector app=api, saw 3 pods for replicas 2, and deleted one to get back to 2.

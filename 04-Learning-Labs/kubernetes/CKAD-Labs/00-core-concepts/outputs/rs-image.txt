@@ -1,0 +1,1 @@
+Running pods use nginx:1.27. A ReplicaSet only uses its template when it creates new pods; it never updates existing ones.

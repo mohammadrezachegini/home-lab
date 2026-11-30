@@ -1,0 +1,2 @@
+1. Deleting a pod: the ReplicaSet saw 4 of 5 pods and created a replacement right away (new pod name, same ReplicaSet).
+2. Deleting the ReplicaSet: its pods were garbage-collected, and the Deployment created a new ReplicaSet (same template hash name, new UID) with 5 new pods.
