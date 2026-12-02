@@ -1,0 +1,3 @@
+port: 80 - the Service's own port on its ClusterIP. Pods inside the cluster use it (web-np:80).
+targetPort: 80 - the container port traffic is forwarded to. kube-proxy uses it to reach the pod (10.42.1.36:80).
+nodePort: 30090 - the port opened on every node (30000-32767). Clients outside the cluster use it (10.0.0.148:30090).

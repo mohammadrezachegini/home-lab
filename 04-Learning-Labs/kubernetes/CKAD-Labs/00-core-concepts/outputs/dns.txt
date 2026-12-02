@@ -1,0 +1,2 @@
+fails: api-svc
+works: api-svc.core (full: api-svc.core.svc.cluster.local)

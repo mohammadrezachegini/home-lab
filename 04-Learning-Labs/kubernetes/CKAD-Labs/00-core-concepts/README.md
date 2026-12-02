@@ -46,7 +46,7 @@ The rule for this lab: **every object lives in a YAML file.** I use `--dry-run=c
 | B | ReplicaSets | B1 selector mismatch · B2 scaling · B3 adoption · B4 template change doesn't roll | ✅ |
 | C | Deployments | C1 create/scale · C2 ownerReferences chain · C3 imperative changes · C4 self-healing · C5 broken manifest | ✅ |
 | D | Namespaces & labels | D1 cross-namespace · D2 equality and set-based selectors · D3 annotations | ✅ |
-| E | Services | E1 ClusterIP + NodePort · E2 empty endpoints · E3 cross-namespace DNS · E4 port types | ⬜ |
+| E | Services | E1 ClusterIP + NodePort · E2 empty endpoints · E3 cross-namespace DNS · E4 port types | ✅ |
 | F | 10-minute sprint | Full app from an empty namespace, timed | ⬜ |
 
 ## Tech Stack
@@ -88,6 +88,8 @@ kubectl config set-context --current --namespace=default
 ├── 07-shop-deploy.yaml        # C5 Deployment shop (kind case + selector fixed)
 ├── 08-finance.yaml            # D1 namespace finance + pod ledger (redis:7)
 ├── 09-selector-pods.yaml      # D2 pods p1/p2/p3 (final labels after relabel)
+├── 10-services.yaml           # E1 api-svc (ClusterIP 8080→80) + web-np (NodePort 30090)
+├── 11-shop-svc.yaml           # E2 shop-svc (selector + targetPort fixed)
 └── outputs/                   # answer files copied from /opt/ckad/00/*.txt
 ```
 
@@ -123,7 +125,12 @@ kubectl run t --image=busybox:1.36 --rm -it --restart=Never -- wget -qO- -T2 api
 - `env!=dev` and `notin` also match pods that don't have the key at all (13 pods instead of 2). Use `env,env!=dev`.
 - `kubectl label --overwrite` changes a label, and `key-` removes it. Labels can be changed on a running pod.
 - Annotations can't be selected on. Annotations on the Deployment's own metadata don't trigger a rollout. Keys with dots need `\.` in jsonpath.
-- `kind` is case-sensitive, and `apps/v1` Deployments require `spec.selector`. On K3s v1.37, a lowercase kind is rejected by the server (`BadRequest ... no kind "deployment" is registered`).
+- `kind` is case-sensitive, and `apps/v1` Deployments require `spec.selector`.
+- `kubectl expose` copies the selector: from a Deployment, its selector; from a pod, all its labels. There's no `--node-port` flag, so set it in YAML.
+- A NodePort answers on every node's IP (jarvis forwarded to `web` on thor).
+- A Service with a wrong selector is created without error but has no endpoints. On this cluster that shows as a **timeout**. A wrong `targetPort` has endpoints but gives **Connection refused**. `/proc/net/tcp` shows what a container really listens on (`0050` = 80).
+- Short Service names only resolve in the caller's namespace (NXDOMAIN from `finance`). Use `svc.namespace` or the full `svc.namespace.svc.cluster.local`.
+- `port` is on the ClusterIP (pods use it), `targetPort` on the container (kube-proxy forwards there), `nodePort` on every node (outside clients use it). On K3s v1.37, a lowercase kind is rejected by the server (`BadRequest ... no kind "deployment" is registered`).
 
 ## What Broke and How I Fixed It
 
@@ -139,6 +146,9 @@ kubectl run t --image=busybox:1.36 --rm -it --restart=Never -- wget -qO- -T2 api
 | custom-columns showed `<none>` for every owner | Typed `ownerReference` (no `s`), a field that doesn't exist, which shows as `<none>` | `.metadata.ownerReferences[0]`; check paths with `kubectl explain` |
 | `the server doesn't have a resource type "deply"` / `unknown flag: --requires` | Typos | Retyped; Tab completion (`source <(kubectl completion bash)`) prevents these |
 | Pod update `Forbidden` (expected) | Resources can't be changed on a running pod | `kubectl replace --force --grace-period 0 -f 01-web-pod.yaml` |
+| `shop-svc` traffic timed out (expected) | Selector `app: shopp` matched no pods, so no endpoints | Selector `app: shop` |
+| `shop-svc` Connection refused (expected) | `targetPort: 8080`, but nginx listens on 80 | `targetPort: 80` |
+| Cross-namespace "full name" failed | Typed `api-svc.cluster.local`, missing `.core.svc` | Retested with `api-svc.core.svc.cluster.local` before writing the answer |
 | Deployment `shop` rejected (expected) | `spec.selector` missing, which also made the labels check fail | Added `selector.matchLabels.app: shop` |
 | ReplicaSet rejected (expected) | Selector `app: api` didn't match template label `app: backend` | Changed the template label to `app: api` (B3 needs the selector as-is) |
 
