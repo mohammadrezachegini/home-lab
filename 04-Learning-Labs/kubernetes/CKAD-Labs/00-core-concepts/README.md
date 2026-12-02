@@ -45,7 +45,7 @@ The rule for this lab: **every object lives in a YAML file.** I use `--dry-run=c
 | A | Pods | A1 full pod · A2 command vs args · A3 pull facts · A4 immutable fields · A5 broken image · A6 temporary pod | ✅ |
 | B | ReplicaSets | B1 selector mismatch · B2 scaling · B3 adoption · B4 template change doesn't roll | ✅ |
 | C | Deployments | C1 create/scale · C2 ownerReferences chain · C3 imperative changes · C4 self-healing · C5 broken manifest | ✅ |
-| D | Namespaces & labels | D1 cross-namespace · D2 equality and set-based selectors · D3 annotations | ⬜ |
+| D | Namespaces & labels | D1 cross-namespace · D2 equality and set-based selectors · D3 annotations | ✅ |
 | E | Services | E1 ClusterIP + NodePort · E2 empty endpoints · E3 cross-namespace DNS · E4 port types | ⬜ |
 | F | 10-minute sprint | Full app from an empty namespace, timed | ⬜ |
 
@@ -84,9 +84,10 @@ kubectl config set-context --current --namespace=default
 ├── 03-broken-pod.yaml         # A5 broken image, fixed to nginx:1.27
 ├── 04-rs-broken.yaml          # B1 ReplicaSet (selector fixed), B2 replicas 2, B4 image nginx:1.26
 ├── 05-stray-pod.yaml          # B3 bare pod app=api, adopted and deleted by rs-broken
-├── 06-api-deploy.yaml         # C1 Deployment api (5 replicas), synced after C3: nginx:1.26, LOG=debug, cpu 50m/100m, team=core
+├── 06-api-deploy.yaml         # C1 Deployment api (5 replicas), synced after C3: nginx:1.26, LOG=debug, cpu 50m/100m, team=core; D3 annotations
 ├── 07-shop-deploy.yaml        # C5 Deployment shop (kind case + selector fixed)
-├── docs/                      # one explanation file per step
+├── 08-finance.yaml            # D1 namespace finance + pod ledger (redis:7)
+├── 09-selector-pods.yaml      # D2 pods p1/p2/p3 (final labels after relabel)
 └── outputs/                   # answer files copied from /opt/ckad/00/*.txt
 ```
 
@@ -118,6 +119,10 @@ kubectl run t --image=busybox:1.36 --rm -it --restart=Never -- wget -qO- -T2 api
 - Deployment → ReplicaSet (`<name>-<template-hash>`) → Pods. Prove the chain with `ownerReferences`, not names.
 - Every pod template change (`set image/env/resources`) makes a new ReplicaSet; labelling the Deployment or scaling it doesn't. 3 template changes = 4 ReplicaSets.
 - Deleting a Deployment's ReplicaSet makes it rebuild one with the same name (same template hash) but a new UID and all new pods, with downtime.
+- `metadata.namespace` in YAML beats the context default, so you can create objects in another namespace without switching. `-A` searches every namespace, and "all pods" includes system and Completed pods.
+- `env!=dev` and `notin` also match pods that don't have the key at all (13 pods instead of 2). Use `env,env!=dev`.
+- `kubectl label --overwrite` changes a label, and `key-` removes it. Labels can be changed on a running pod.
+- Annotations can't be selected on. Annotations on the Deployment's own metadata don't trigger a rollout. Keys with dots need `\.` in jsonpath.
 - `kind` is case-sensitive, and `apps/v1` Deployments require `spec.selector`. On K3s v1.37, a lowercase kind is rejected by the server (`BadRequest ... no kind "deployment" is registered`).
 
 ## What Broke and How I Fixed It

@@ -6,6 +6,9 @@ metadata:
   labels:
     app: api
     team: core
+  annotations:
+    owner: reza
+    ticket: CKAD-42
 spec:
   replicas: 5
   selector:

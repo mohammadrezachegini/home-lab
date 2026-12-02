@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: p1
+  namespace: core
+  labels:
+    env: prod
+    tier: fe
+spec:
+  containers:
+    - name: p1
+      image: nginx:1.27
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: p2
+  namespace: core
+  labels:
+    env: prod
+spec:
+  containers:
+    - name: p2
+      image: nginx:1.27
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: p3
+  namespace: core
+  labels:
+    env: staging
+    tier: fe
+spec:
+  containers:
+    - name: p3
+      image: nginx:1.27
