@@ -2,7 +2,7 @@
 
 Declarative practice lab for the Kubernetes basics tested on the CKAD exam: Pods, ReplicaSets, Deployments, Namespaces, labels, and Services. Every object is defined in a YAML file and created with `kubectl apply`.
 
-> **Status:** in progress. Sections marked `<to fill>` get updated as each scenario is done.
+> **Status:** Parts A–E done. Part F (timed sprint) needs a second pass. Sections marked `<to fill>` are still open.
 
 ## Overview
 
@@ -47,7 +47,7 @@ The rule for this lab: **every object lives in a YAML file.** I use `--dry-run=c
 | C | Deployments | C1 create/scale · C2 ownerReferences chain · C3 imperative changes · C4 self-healing · C5 broken manifest | ✅ |
 | D | Namespaces & labels | D1 cross-namespace · D2 equality and set-based selectors · D3 annotations | ✅ |
 | E | Services | E1 ClusterIP + NodePort · E2 empty endpoints · E3 cross-namespace DNS · E4 port types | ✅ |
-| F | 10-minute sprint | Full app from an empty namespace, timed | ⬜ |
+| F | 10-minute sprint | Full app from an empty namespace, timed | ⚠️ pass 1: 5/7 in ≈15 min, fixed afterwards. Pass 2 to do |
 
 ## Tech Stack
 
@@ -130,7 +130,8 @@ kubectl run t --image=busybox:1.36 --rm -it --restart=Never -- wget -qO- -T2 api
 - A NodePort answers on every node's IP (jarvis forwarded to `web` on thor).
 - A Service with a wrong selector is created without error but has no endpoints. On this cluster that shows as a **timeout**. A wrong `targetPort` has endpoints but gives **Connection refused**. `/proc/net/tcp` shows what a container really listens on (`0050` = 80).
 - Short Service names only resolve in the caller's namespace (NXDOMAIN from `finance`). Use `svc.namespace` or the full `svc.namespace.svc.cluster.local`.
-- `port` is on the ClusterIP (pods use it), `targetPort` on the container (kube-proxy forwards there), `nodePort` on every node (outside clients use it). On K3s v1.37, a lowercase kind is rejected by the server (`BadRequest ... no kind "deployment" is registered`).
+- `port` is on the ClusterIP (pods use it), `targetPort` on the container (kube-proxy forwards there), `nodePort` on every node (outside clients use it).
+- Under time pressure: a failed check means stop and fix, not move on. Create before you expose. Write output files last. Use `-n` on every command outside your default namespace. On K3s v1.37, a lowercase kind is rejected by the server (`BadRequest ... no kind "deployment" is registered`).
 
 ## What Broke and How I Fixed It
 
@@ -146,6 +147,9 @@ kubectl run t --image=busybox:1.36 --rm -it --restart=Never -- wget -qO- -T2 api
 | custom-columns showed `<none>` for every owner | Typed `ownerReference` (no `s`), a field that doesn't exist, which shows as `<none>` | `.metadata.ownerReferences[0]`; check paths with `kubectl explain` |
 | `the server doesn't have a resource type "deply"` / `unknown flag: --requires` | Typos | Retyped; Tab completion (`source <(kubectl completion bash)`) prevents these |
 | Pod update `Forbidden` (expected) | Resources can't be changed on a running pod | `kubectl replace --force --grace-period 0 -f 01-web-pod.yaml` |
+| Sprint: NodePort `frontend` missing | Generated the YAML, never added `nodePort` or applied it, and skipped past the failed `wget` (`bad address`) | Added `nodePort: 30100`, applied to `sprint` after the run |
+| Sprint fixes landed in `core` | Default namespace already switched back, and the files had no `namespace:` | Deleted from `core`, re-applied with `-n sprint` |
+| Sprint: pods missing `tier=web` | Label added to the Deployment's metadata, not its pod template | `kubectl patch` on the template |
 | `shop-svc` traffic timed out (expected) | Selector `app: shopp` matched no pods, so no endpoints | Selector `app: shop` |
 | `shop-svc` Connection refused (expected) | `targetPort: 8080`, but nginx listens on 80 | `targetPort: 80` |
 | Cross-namespace "full name" failed | Typed `api-svc.cluster.local`, missing `.core.svc` | Retested with `api-svc.core.svc.cluster.local` before writing the answer |
@@ -156,4 +160,4 @@ kubectl run t --image=busybox:1.36 --rm -it --restart=Never -- wget -qO- -T2 api
 
 | Scenario | Target | Pass 1 | Pass 2 |
 | --- | --- | --- | --- |
-| Part F sprint | < 10 min | `<to fill>` | `<to fill>` |
+| Part F sprint | < 10 min | ≈15 min, 5/7 tasks (from message timestamps, not a stopwatch) | `<to fill>` |

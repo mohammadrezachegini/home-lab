@@ -1,0 +1,8 @@
+backend-5b7577fbb8-6pm5c    jarvis
+backend-5b7577fbb8-9p2sv    jarvis
+backend-5b7577fbb8-glk97    thor
+backend-5b7577fbb8-m9xpv    thor
+client                      thor
+frontend-75bcb46fdc-7bl78   thor
+frontend-75bcb46fdc-lpnpw   thor
+frontend-75bcb46fdc-tgwtw   jarvis
