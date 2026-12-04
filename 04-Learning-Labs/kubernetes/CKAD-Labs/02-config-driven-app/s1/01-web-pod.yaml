@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: Pod 
+metadata:
+  name: web
+  namespace: config
+  labels:
+    run: web
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27
+      envFrom:
+        - prefix: APP_
+          configMapRef:
+            name: app-config
+      env:
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: db-creds
+              key: password
+      volumeMounts:
+        - name: secret-user
+          mountPath: /etc/secret
+        - name: nginx-conf
+          mountPath: /etc/nginx/conf.d/default.conf
+          subPath: default.conf
+  volumes:
+    - name: secret-user
+      secret:
+        secretName: db-creds
+        defaultMode: 0400
+        items:
+          - key: username
+            path: user
+    - name: nginx-conf
+      configMap:
+        name: nginx-conf

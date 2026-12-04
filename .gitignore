@@ -19,3 +19,4 @@ node_modules/
 .DS_Store
 .idea/
 .vscode/
+04-Learning-Labs/kubernetes/CKAD-Labs/02-config-driven-app/setup/02-db-creds.yaml
