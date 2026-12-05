@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  namespace: config
+  name: watcher
+  labels:
+    app: watcher
+spec:
+  containers:
+    - name: watcher
+      image: busybox:1.36
+      command: ["sh", "-c"]
+      args:
+        - |
+          while true; do
+            echo "$(date +%T) file=$(cat /config/MODE) env=$MODE"
+            sleep 2
+          done
+      env:
+        - name: MODE
+          valueFrom:
+            configMapKeyRef:
+              name: app-config
+              key: MODE
+      volumeMounts:
+        - name: app-config
+          mountPath: /config
+  volumes:
+    - name: app-config
+      configMap:
+        name: app-config
