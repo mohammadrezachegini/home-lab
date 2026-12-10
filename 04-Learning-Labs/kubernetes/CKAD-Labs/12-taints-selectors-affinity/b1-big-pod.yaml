@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  labels:
+    run: big
+  name: big
+  namespace: place
+spec:
+  containers:
+    - name: big
+      image: nginx:1.27
+  nodeSelector:
+    size: large
+

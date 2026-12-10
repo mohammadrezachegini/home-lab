@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  namespace: place
+  name: bee
+  labels:
+    run: bee
+spec:
+  containers:
+    - name: bee
+      image: nginx:1.27
+  tolerations:
+    - key: app
+      operator: Equal
+      value: blue
+      effect: NoSchedule

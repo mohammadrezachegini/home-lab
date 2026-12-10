@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: place
+  name: plain
+  labels:
+    app: plain
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: plain
+  template:
+    metadata:
+      namespace: place
+      labels:
+        app: plain
+    spec:
+      containers:
+        - image: nginx:1.27
+          name: nginx
+
