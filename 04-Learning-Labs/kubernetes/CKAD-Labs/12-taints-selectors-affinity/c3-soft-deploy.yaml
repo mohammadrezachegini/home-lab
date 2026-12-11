@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: soft
+  name: soft
+  namespace: place
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: soft
+  template:
+    metadata:
+      labels:
+        app: soft
+    spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 80
+              preference:
+                matchExpressions:
+                  - key: size
+                    operator: In
+                    values:
+                      - small
+      containers:
+        - name: nginx
+          image: nginx:1.27

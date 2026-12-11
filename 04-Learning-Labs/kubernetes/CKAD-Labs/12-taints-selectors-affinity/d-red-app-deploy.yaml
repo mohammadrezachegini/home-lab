@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: red-app
+  namespace: place
+  labels:
+    app: red-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: red-app
+  template:
+    metadata:
+      name: red-app
+      namespace: place
+      labels:
+        app: red-app
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27

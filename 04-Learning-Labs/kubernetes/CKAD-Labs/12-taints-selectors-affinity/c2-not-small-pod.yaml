@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  labels:
+    run: not-small
+  name: not-small
+  namespace: place
+spec:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+            - key: size
+              operator: NotIn
+              values:
+                - small
+  containers:
+    - name: not-small
+      image: nginx:1.27

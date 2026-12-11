@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: blue-app
+  name: blue-app
+  namespace: place
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: blue-app
+  template:
+    metadata:
+      labels:
+        app: blue-app
+      name: blue-app
+      namespace: place
+    spec:
+      tolerations:
+        - key: team
+          operator: Equal
+          value: blue
+          effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                - key: team
+                  operator: In
+                  values:
+                    - blue
+      containers:
+        - name: nginx
+          image: nginx:1.27
