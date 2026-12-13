@@ -12,7 +12,7 @@ Exam domain: **Application Design and Build (20%)** · Course: Mumshad CKAD §4 
 | S2 | Native sidecar `tail` (`initContainers` + `restartPolicy: Always`) + `sidecar.txt` | ✅ |
 | S3 | Adapter pattern: `cpu=42` → `{"cpu":42}` on a 50Mi `emptyDir` | ✅ |
 | S4 | Fix the `broken` pod without changing container names or images | ✅ |
-| S5 (bonus) | `pg_isready` readiness probe on `db`, re-test S1 timing | ⬜ |
+| S5 (bonus) | `pg_isready` readiness probe on `db`, re-test S1 timing | ✅ |
 
 ## Lab conventions
 
@@ -27,7 +27,7 @@ Exam domain: **Application Design and Build (20%)** · Course: Mumshad CKAD §4 
 ```
 01-multi-container-app/
 ├── 00-namespace.yaml        # shop namespace
-├── 01-db-deployment.yaml    # postgres:16, password via envFrom secretRef
+├── 01-db-deployment.yaml    # postgres:16, password via envFrom secretRef, pg_isready readiness probe (S5)
 ├── 02-db-service.yaml       # ClusterIP db:5432
 ├── 03-api-pod.yaml          # S1: nginx + init container wait-db (nslookup && nc -z)
 ├── 04-logger-pod.yaml       # S2: app writes log, native sidecar tail streams it (emptyDir)
@@ -35,7 +35,6 @@ Exam domain: **Application Design and Build (20%)** · Course: Mumshad CKAD §4 
 ├── 06-broken-pod.yaml       # S4: fixed - writer mounts the shared html volume
 ├── outputs/
 │   └── sidecar.txt          # S2 answer: last 3 lines of `kubectl logs logger -c tail`
-├── docs/                    # one explanation file per step
 └── README.md
 ```
 
@@ -75,6 +74,9 @@ kubectl logs deployments/db --namespace=shop | tail -n 1   # ... ready to accept
 - **S4:** volume mounts connect by **name**, not path. Adding a missing volume to silence a `Not found` error can give `2/2 Running` with nothing shared (nginx returned 403).
 - **S4:** a pod's volumes and mounts are immutable. Use `kubectl replace --force -f` for bare pods.
 - **S4:** every pod gets a `kube-api-access-*` projected volume (the ServiceAccount token) unless `automountServiceAccountToken: false`.
+- **S5:** a readiness probe keeps a pod out of the Service until the app really accepts traffic. `pg_isready -h 127.0.0.1` checks TCP, not the Unix socket the initdb temp server uses.
+- **S5:** readiness failure = no traffic, liveness failure = restart. A liveness probe on a database can restart it mid-query, so readiness only here.
+- **S5:** `--selector` / `-l` matches labels; `--field-selector` matches fields. jsonpath syntax errors fail loudly, wrong field names fail silently (blank).
 
 ## Testing S1
 
@@ -116,6 +118,22 @@ kubectl exec broken -c web --namespace=shop -- cat /usr/share/nginx/html/index.h
 kubectl exec broken -c web --namespace=shop -- curl -s localhost                       # same date over HTTP
 ```
 
+## Testing S5
+
+```bash
+kubectl apply -f 01-db-deployment.yaml && kubectl rollout status deployment/db --namespace=shop
+kubectl get pod --selector=app=db --namespace=shop -o jsonpath='{.items[0].status.containerStatuses[0].state.running.startedAt}{"  started\n"}{.items[0].status.conditions[?(@.type=="Ready")].lastTransitionTime}{"  Ready\n"}'
+kubectl get pod api --namespace=shop -o jsonpath='{.status.initContainerStatuses[0].state.terminated.finishedAt}{"\n"}'
+```
+
+## Measured results
+
+| What | How | Result |
+|---|---|---|
+| `api` blocked while `db` at 0 replicas (S1) | `kubectl get pod api --watch` | `Init:0/1`, 0 restarts, ~110 s |
+| Postgres start → pod Ready (S5) | `startedAt` vs `Ready.lastTransitionTime` | 2 s (rollout), 3 s (S1 re-run) |
+| `api` init release vs `db` Ready (S5) | `wait-db finishedAt` vs `db Ready` | same second (20:26:58) |
+
 ## What broke and how I fixed it
 
 | Step | Problem | Cause | Fix |
@@ -132,6 +150,8 @@ kubectl exec broken -c web --namespace=shop -- curl -s localhost                
 | S4 | `volumeMounts[0].name: Not found: "content"` | `writer` mounted a volume that wasn't defined | Renamed the mount to `html` |
 | S4 | Added a `content` volume: `2/2 Running` but `web` returned 403 | Two emptyDirs = two folders; web's empty mount hid the default page | Removed `content`; both containers mount `html` |
 | S4 | `apply` → `Forbidden: pod updates may not change fields...` | Pod volumes/mounts are immutable | `kubectl replace --force -f` |
+| S5 | `unknown flag: --selector-field` | Mixed up `--selector` (labels) and `--field-selector` (fields) | `--selector=app=db` |
+| S5 | `error parsing jsonpath ... U+002C ','` | `@,type` instead of `@.type` in the filter | Fixed to `?(@.type=="Ready")` |
 
 ## Cleanup
 

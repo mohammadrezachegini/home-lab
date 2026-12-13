@@ -23,3 +23,9 @@ spec:
         envFrom:
         - secretRef:
             name: db-creds
+        readinessProbe:
+          exec:
+            command: ["pg_isready","-h","127.0.0.1","-p","5432","-U","postgres"]
+          periodSeconds: 2
+          timeoutSeconds: 2
+          failureThreshold: 3
