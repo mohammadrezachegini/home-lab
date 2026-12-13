@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: slow
+  namespace: probes
+  labels:
+    app: slow
+spec:
+  containers:
+  - name: c
+    image: busybox:1.36
+    command: ["sh","-c","sleep 75; touch /tmp/started /tmp/ready; httpd -f -p 8080 -h /tmp"]
+    ports:
+    - containerPort: 8080
+    startupProbe:
+      exec:
+        command: ["cat","/tmp/started"]
+      periodSeconds: 10
+      failureThreshold: 9
+    livenessProbe:
+      httpGet:
+        path: /started
+        port: 8080
+      periodSeconds: 10
+      failureThreshold: 3
+    readinessProbe:
+      exec:
+        command: ["cat", "/tmp/ready"]
+      periodSeconds: 5
