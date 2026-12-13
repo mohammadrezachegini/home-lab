@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: metrics
+  namespace: shop
+  labels:
+    run: metrics
+spec:
+  containers:
+  - name: app
+    image: busybox:1.36
+    command:
+    - sh
+    - -c
+    - while true; do echo "cpu=$((RANDOM % 100))" > /data/raw.txt; sleep 3; done
+    volumeMounts:
+    - name: data
+      mountPath: /data
+  - name: adapter
+    image: busybox:1.36
+    command:
+    - sh
+    - -c
+    - |
+      while true; do
+        v=$(cut -d= -f2 /data/raw.txt 2>/dev/null)
+        if [ -n "$v" ]; then
+          printf '{"cpu":%s}\n' "$v" > /data/out.json.tmp
+          mv /data/out.json.tmp /data/out.json
+        fi
+        sleep 3
+      done
+    volumeMounts:
+    - name: data
+      mountPath: /data
+  volumes:
+  - name: data
+    emptyDir:
+      sizeLimit: 50Mi
