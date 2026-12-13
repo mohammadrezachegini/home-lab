@@ -1,0 +1,3 @@
+p1: liveness httpGet /healthz returns 404 (nginx has no /healthz), so the kubelet kills it in a loop -> fix path /
+p2: readiness tcpSocket 8080 gets connection refused (nginx listens on 80), so it is never Ready -> fix port 80
+p3: command runs "exit 1", the container exits with code 1 on every start -> CrashLoopBackOff -> fix command to sleep 3600
