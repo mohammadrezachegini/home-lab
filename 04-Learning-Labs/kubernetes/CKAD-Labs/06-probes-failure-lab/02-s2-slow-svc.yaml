@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: slow
+  namespace: probes
+spec:
+  selector:
+    app: slow
+  ports:
+  - port: 80
+    targetPort: 8080
+    protocol: TCP
