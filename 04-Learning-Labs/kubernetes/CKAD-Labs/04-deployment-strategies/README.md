@@ -14,7 +14,7 @@ Rolling updates, rollbacks, blue/green and canary releases using only core Kuber
 | S1 | Rolling update with no unavailable pods and at most 1 extra | `s1/` | Done |
 | S2 | Rollback to a specific revision | `s2/` | Done |
 | S3 | Blue/green switch with one command | `s3/` | Done |
-| S4 | Canary at exactly 20% | | To do |
+| S4 | Canary at exactly 20% | `s4/` | Done |
 | S5 | Pause, batch changes, resume | | To do |
 
 ## Structure
@@ -29,10 +29,14 @@ Rolling updates, rollbacks, blue/green and canary releases using only core Kuber
 │   └── web.yaml           # maxUnavailable 0, maxSurge 1, nginx:1.27
 ├── s2/
 │   └── web.yaml           # state after the rollback, nginx:1.26
-└── s3/
-    ├── app-blue.yaml      # 3 replicas, nginx:1.25, version=blue
-    ├── app-green.yaml     # 3 replicas, nginx:1.27, version=green
-    └── shop-service.yaml  # state after the switch, selects green
+├── s3/
+│   ├── app-blue.yaml      # 3 replicas, nginx:1.25, version=blue
+│   ├── app-green.yaml     # 3 replicas, nginx:1.27, version=green
+│   └── shop-service.yaml  # state after the switch, selects green
+└── s4/
+    ├── api-stable.yaml    # 8 replicas, nginx:1.25, track=stable
+    ├── api-canary.yaml    # 2 replicas, nginx:1.27, track=canary
+    └── api-service.yaml   # selects app=api only
 ```
 
 ## Run it
@@ -95,6 +99,29 @@ kubectl -n deploy get pods -l app=shop -L version -o wide
 | Versions serving traffic | Both, during the rollout | One at a time |
 | Extra pods needed | `maxSurge` | A full second set |
 | Going back | A new rollout | One selector change |
+
+### S4: Canary at 20%
+
+The `api` Service selects only the shared label `app: api`, so it sends traffic to both Deployments. The pod ratio sets the split: 8 stable + 2 canary = 20% canary.
+
+```bash
+kubectl apply -f s4/
+
+# count the pods behind the Service (10)
+kubectl -n deploy get endpointslices -l kubernetes.io/service-name=api \
+  -o jsonpath='{.items[*].endpoints[*].addresses[*]}' | wc -w
+
+# 8 stable, 2 canary
+kubectl -n deploy get pods -l app=api -L track
+```
+
+| Object | `app: api` | `track` |
+|---|---|---|
+| Deployment `api` selector | Yes | `stable` |
+| Deployment `api-canary` selector | Yes | `canary` |
+| Service `api` selector | Yes | Not used |
+
+The 20% is exact for pods. The share of requests is only close to 20%, because a Service picks a pod for each connection.
 
 ## What broke and how I fixed it
 
