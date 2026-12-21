@@ -10,7 +10,7 @@ Part of my CKAD practice series, run on a K3s home lab. Every object is defined 
 |---|---|---|
 | 0 | Setup: `batch` namespace | Done |
 | 1 | S1: Parallel Job with limits | Done |
-| 2 | S2: Indexed Job | To do |
+| 2 | S2: Indexed Job | Done |
 | 3 | S3: Pod failure policy | To do |
 | 4 | S4: CronJob with schedule, time zone and history limits | To do |
 | 5 | S5: Fix a broken CronJob | To do |
@@ -22,8 +22,10 @@ Part of my CKAD practice series, run on a K3s home lab. Every object is defined 
 ├── README.md
 ├── setup/
 │   └── 00-namespace.yaml
-└── s1/
-    └── 01-process-job.yaml
+├── s1/
+│   └── 01-process-job.yaml
+└── s2/
+    └── 01-shard-job.yaml
 ```
 
 ## Requirements
@@ -36,6 +38,7 @@ Part of my CKAD practice series, run on a K3s home lab. Every object is defined 
 ```bash
 kubectl apply -f setup/
 kubectl apply -f s1/
+kubectl apply -f s2/
 ```
 
 ## Scenarios
@@ -54,6 +57,15 @@ Job `process` completes 12 times, 4 pods at a time.
 
 ```bash
 kubectl get job process -n batch -w
+```
+
+### S2: Indexed Job
+
+Job `shard` runs 5 pods in parallel. With `completionMode: Indexed`, each pod gets its own number from 0 to 4 in the `JOB_COMPLETION_INDEX` environment variable and prints `Processing shard N`.
+
+```bash
+kubectl logs -n batch -l job-name=shard --prefix
+kubectl logs -n batch -l job-name=shard,batch.kubernetes.io/job-completion-index=3
 ```
 
 ## Clean up
