@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: deploy
+  labels:
+    app: web
+  annotations:
+    kubernetes.io/change-cause: "batch: 1.27-alpine, cpu limit, ENV"
+spec:
+  replicas: 4
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.27-alpine
+        ports:
+          - containerPort: 80
+        env:
+          - name: ENV
+            value: prod
+        resources:
+          limits:
+            cpu: 200m

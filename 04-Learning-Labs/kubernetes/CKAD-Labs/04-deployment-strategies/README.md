@@ -15,7 +15,7 @@ Rolling updates, rollbacks, blue/green and canary releases using only core Kuber
 | S2 | Rollback to a specific revision | `s2/` | Done |
 | S3 | Blue/green switch with one command | `s3/` | Done |
 | S4 | Canary at exactly 20% | `s4/` | Done |
-| S5 | Pause, batch changes, resume | | To do |
+| S5 | Pause, batch changes, resume | `s5/` | Done |
 
 ## Structure
 
@@ -33,10 +33,12 @@ Rolling updates, rollbacks, blue/green and canary releases using only core Kuber
 │   ├── app-blue.yaml      # 3 replicas, nginx:1.25, version=blue
 │   ├── app-green.yaml     # 3 replicas, nginx:1.27, version=green
 │   └── shop-service.yaml  # state after the switch, selects green
-└── s4/
-    ├── api-stable.yaml    # 8 replicas, nginx:1.25, track=stable
-    ├── api-canary.yaml    # 2 replicas, nginx:1.27, track=canary
-    └── api-service.yaml   # selects app=api only
+├── s4/
+│   ├── api-stable.yaml    # 8 replicas, nginx:1.25, track=stable
+│   ├── api-canary.yaml    # 2 replicas, nginx:1.27, track=canary
+│   └── api-service.yaml   # selects app=api only
+└── s5/
+    └── web.yaml           # state after the batch: nginx:1.27-alpine, CPU limit, ENV=prod
 ```
 
 ## Run it
@@ -123,15 +125,33 @@ kubectl -n deploy get pods -l app=api -L track
 
 The 20% is exact for pods. The share of requests is only close to 20%, because a Service picks a pod for each connection.
 
+### S5: Pause, batch, resume
+
+Three changes to `web`, but only one rollout and one new revision.
+
+```bash
+kubectl -n deploy rollout pause deployment/web
+kubectl -n deploy set image deployment/web nginx=nginx:1.27-alpine
+kubectl -n deploy set resources deployment/web --limits=cpu=200m
+kubectl -n deploy set env deployment/web ENV=prod
+kubectl -n deploy rollout resume deployment/web
+kubectl -n deploy rollout history deployment/web
+kubectl apply -f s5/web.yaml
+```
+
+Without the pause, each command starts its own rollout. A single `kubectl apply` of a file with all three changes also creates one revision, so pausing is mainly useful with imperative commands.
+
 ## What broke and how I fixed it
 
 | Problem | Cause | Fix |
 |---|---|---|
 | `resource(s) were provided, but no name was specified` | `kubectl patch` was given the type but not the name | Add the name: `patch deployment web` |
 | `namespaces "batch" not found` | No `-n`, so kubectl used the context's old namespace from Lab 03 | `kubectl config set-context --current --namespace=deploy` |
+| `the server doesn't have a resource type "api"` | `kubectl rollout status api` had the name but not the type | Add the type: `rollout status deployment api` |
 
 ## Clean up
 
 ```bash
 kubectl delete namespace deploy
+kubectl config set-context --current --namespace=default
 ```
