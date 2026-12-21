@@ -13,7 +13,7 @@ Rolling updates, rollbacks, blue/green and canary releases using only core Kuber
 | 0 | Setup: namespace, `web` Deployment and Service | `setup/` | Done |
 | S1 | Rolling update with no unavailable pods and at most 1 extra | `s1/` | Done |
 | S2 | Rollback to a specific revision | `s2/` | Done |
-| S3 | Blue/green switch with one command | | To do |
+| S3 | Blue/green switch with one command | `s3/` | Done |
 | S4 | Canary at exactly 20% | | To do |
 | S5 | Pause, batch changes, resume | | To do |
 
@@ -27,8 +27,12 @@ Rolling updates, rollbacks, blue/green and canary releases using only core Kuber
 │   └── 01-web.yaml        # web Deployment (nginx:1.25, 4 replicas) + Service
 ├── s1/
 │   └── web.yaml           # maxUnavailable 0, maxSurge 1, nginx:1.27
-└── s2/
-    └── web.yaml           # state after the rollback, nginx:1.26
+├── s2/
+│   └── web.yaml           # state after the rollback, nginx:1.26
+└── s3/
+    ├── app-blue.yaml      # 3 replicas, nginx:1.25, version=blue
+    ├── app-green.yaml     # 3 replicas, nginx:1.27, version=green
+    └── shop-service.yaml  # state after the switch, selects green
 ```
 
 ## Run it
@@ -67,6 +71,30 @@ kubectl apply -f s2/web.yaml
 - `rollout undo` without `--to-revision` goes back one step only, which here is the broken image.
 - After a rollback, revision `<N>` leaves the history and comes back under a new, higher number.
 - `s2/web.yaml` records the rolled-back state, so the repo matches the cluster.
+
+### S3: Blue/green
+
+Both versions run at the same time. The `shop` Service selects one of them by the `version` label, so changing the selector moves all new connections at once.
+
+```bash
+kubectl apply -f s3/
+
+# switch to green
+kubectl -n deploy patch service shop -p '{"spec":{"selector":{"version":"green"}}}'
+
+# switch back to blue
+kubectl -n deploy patch service shop -p '{"spec":{"selector":{"version":"blue"}}}'
+
+# check which pods receive traffic
+kubectl -n deploy get endpointslices -l kubernetes.io/service-name=shop
+kubectl -n deploy get pods -l app=shop -L version -o wide
+```
+
+| | Rolling update | Blue/green |
+|---|---|---|
+| Versions serving traffic | Both, during the rollout | One at a time |
+| Extra pods needed | `maxSurge` | A full second set |
+| Going back | A new rollout | One selector change |
 
 ## What broke and how I fixed it
 
