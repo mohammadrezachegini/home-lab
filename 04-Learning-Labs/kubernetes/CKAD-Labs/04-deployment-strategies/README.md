@@ -1,0 +1,82 @@
+# CKAD Lab 04: Deployment Strategies
+
+Rolling updates, rollbacks, blue/green and canary releases using only core Kubernetes objects. No service mesh and no extra tools.
+
+**Exam domain:** Application Deployment
+**Cluster:** K3s home lab
+**Conventions:** full `kubectl` (no aliases), every object defined in YAML, one commit per scenario
+
+## Scenarios
+
+| # | Scenario | Folder | Status |
+|---|---|---|---|
+| 0 | Setup: namespace, `web` Deployment and Service | `setup/` | Done |
+| S1 | Rolling update with no unavailable pods and at most 1 extra | `s1/` | Done |
+| S2 | Rollback to a specific revision | `s2/` | Done |
+| S3 | Blue/green switch with one command | | To do |
+| S4 | Canary at exactly 20% | | To do |
+| S5 | Pause, batch changes, resume | | To do |
+
+## Structure
+
+```
+04-deployment-strategies/
+├── README.md
+├── setup/
+│   ├── 00-namespace.yaml
+│   └── 01-web.yaml        # web Deployment (nginx:1.25, 4 replicas) + Service
+├── s1/
+│   └── web.yaml           # maxUnavailable 0, maxSurge 1, nginx:1.27
+└── s2/
+    └── web.yaml           # state after the rollback, nginx:1.26
+```
+
+## Run it
+
+```bash
+kubectl apply -f setup/
+kubectl -n deploy rollout status deployment/web
+```
+
+### S1: Controlled rolling update
+
+```bash
+kubectl apply -f s1/web.yaml
+kubectl -n deploy rollout status deployment/web
+kubectl -n deploy rollout history deployment/web
+```
+
+| Setting | Default | S1 | Effect with 4 replicas |
+|---|---|---|---|
+| `maxUnavailable` | 25% | 0 | Never fewer than 4 available pods |
+| `maxSurge` | 25% | 1 | Never more than 5 pods, not counting terminating ones |
+
+The rollout reason is stored in the `kubernetes.io/change-cause` annotation, which replaces the deprecated `--record` flag.
+
+### S2: Rollback to a specific revision
+
+Push three updates (`nginx:1.26`, a broken tag, `nginx:1.27-alpine`), then return to the revision that ran `nginx:1.26`.
+
+```bash
+kubectl -n deploy rollout history deployment/web
+kubectl -n deploy rollout history deployment/web --revision=<N>
+kubectl -n deploy rollout undo deployment/web --to-revision=<N>
+kubectl apply -f s2/web.yaml
+```
+
+- `rollout undo` without `--to-revision` goes back one step only, which here is the broken image.
+- After a rollback, revision `<N>` leaves the history and comes back under a new, higher number.
+- `s2/web.yaml` records the rolled-back state, so the repo matches the cluster.
+
+## What broke and how I fixed it
+
+| Problem | Cause | Fix |
+|---|---|---|
+| `resource(s) were provided, but no name was specified` | `kubectl patch` was given the type but not the name | Add the name: `patch deployment web` |
+| `namespaces "batch" not found` | No `-n`, so kubectl used the context's old namespace from Lab 03 | `kubectl config set-context --current --namespace=deploy` |
+
+## Clean up
+
+```bash
+kubectl delete namespace deploy
+```
