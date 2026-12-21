@@ -13,7 +13,7 @@ Part of my CKAD practice series, run on a K3s home lab. Every object is defined 
 | 2 | S2: Indexed Job | Done |
 | 3 | S3: Pod failure policy | Done |
 | 4 | S4: CronJob with schedule, time zone and history limits | Done |
-| 5 | S5: Fix a broken CronJob | To do |
+| 5 | S5: Fix a broken CronJob | Done |
 
 ## Structure
 
@@ -28,8 +28,10 @@ Part of my CKAD practice series, run on a K3s home lab. Every object is defined 
 │   └── 01-shard-job.yaml
 ├── s3/
 │   └── 01-strict-job.yaml
-└── s4/
-    └── 01-report-cronjob.yaml
+├── s4/
+│   └── 01-report-cronjob.yaml
+└── s5/
+    └── 01-cleanup-cronjob.yaml
 ```
 
 ## Requirements
@@ -45,6 +47,7 @@ kubectl apply -f s1/
 kubectl apply -f s2/
 kubectl apply -f s3/   # fails on purpose, see S3
 kubectl apply -f s4/
+kubectl apply -f s5/
 ```
 
 ## Scenarios
@@ -106,6 +109,34 @@ Run it now, without waiting for the schedule:
 kubectl create job report-manual --from=cronjob/report -n batch
 kubectl logs -n batch job/report-manual
 ```
+
+### S5: Fix a broken CronJob
+
+CronJob `cleanup` runs every 6 hours. The original manifest had two bugs:
+
+| Bug | Fix |
+|---|---|
+| `apiVersion: batch/v1beta1`, removed in Kubernetes 1.25 | `batch/v1` |
+| No `restartPolicy`, so the pod default `Always` applied, which Jobs reject | `restartPolicy: OnFailure` |
+
+```bash
+kubectl create job cleanup-manual --from=cronjob/cleanup -n batch
+kubectl logs -n batch job/cleanup-manual
+```
+
+## Measured results
+
+| What | Result |
+|---|---|
+| S1: 12 runs of a 5-second task, 4 at a time | 24 seconds |
+| S3: pauses between the 4 retries | 10, 20, 40 and 80 seconds |
+
+## What broke and how I fixed it
+
+| Problem | Cause | Fix |
+|---|---|---|
+| S2: the saved file held a pod list instead of a log | Used `kubectl get pods -L`, which shows a label as a column | `kubectl logs` with `-l`, which filters by label |
+| S3: a `jsonpath` query printed nothing | No Job name, so `kubectl` returned a list, and missing fields give no error | Named the Job in the command |
 
 ## Clean up
 
