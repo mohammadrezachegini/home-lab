@@ -16,8 +16,8 @@ Practice lab for the CKAD exam. It covers volumes, PersistentVolumes, Persistent
 | 3 | S3: dynamic provisioning | ✅ Done |
 | 4 | S4: why is my pod Pending? | ✅ Done |
 | 5 | S5: deleting the claim, `Retain` vs `Delete` | ✅ Done |
-| 6 | S6: StorageClass with `WaitForFirstConsumer` | ⬜ |
-| 7 | S7: StatefulSet storage per pod | ⬜ |
+| 6 | S6: StorageClass with `WaitForFirstConsumer` | ✅ Done |
+| 7 | S7: StatefulSet storage per pod | ✅ Done |
 
 ## StorageClasses on this cluster
 
@@ -25,6 +25,7 @@ Practice lab for the CKAD exam. It covers volumes, PersistentVolumes, Persistent
 |---|---|---|---|
 | `longhorn` (default) | `driver.longhorn.io` | Delete | Immediate |
 | `local-path` | `rancher.io/local-path` | Delete | WaitForFirstConsumer |
+| `wffc` (created in S6) | `driver.longhorn.io` | Delete | WaitForFirstConsumer |
 
 The original lab assumes `local-path` is the default, as on a standard K3s install. Here the default is `longhorn`, so a PVC with no `storageClassName` gets a Longhorn volume.
 
@@ -75,6 +76,26 @@ Only the wrong `claimName` stops the pod on this cluster. Longhorn supports `Rea
 
 A `Released` PV can't take a new claim until an admin clears its `claimRef`.
 
+## Binding modes (S6)
+
+| | `longhorn` (`Immediate`) | `wffc` (`WaitForFirstConsumer`) |
+|---|---|---|
+| Claim with no pod | `Bound` | `Pending`, which is normal |
+| Volume is created | When the claim is created | When a pod that uses the claim is scheduled |
+
+`wffc` keeps two copies of the data (`numberOfReplicas: "2"`), because two Longhorn nodes are active.
+
+## Storage per pod (S7)
+
+```
+cache-0  →  PVC www-cache-0  →  its own Longhorn volume
+cache-1  →  PVC www-cache-1  →  its own Longhorn volume
+```
+
+- `volumeClaimTemplates` creates one PVC per pod. A recreated pod gets the same PVC back.
+- The PVCs stay when the StatefulSet is deleted.
+- `serviceName` and the headless Service give each pod a DNS name, such as `cache-0.cache.state.svc.cluster.local`.
+
 ## Files
 
 ```
@@ -90,6 +111,11 @@ A `Released` PV can't take a new claim until an admin clears its `claimRef`.
 ├── 08-pv-small.yaml      # PV pv-small: 100Mi, RWO, class manual
 ├── 09-consumer-broken.yaml    # S4: PVC and pod with three bugs (broken on purpose)
 ├── 10-consumer-fixed.yaml     # S4: the fixed PVC and pod
+├── 11-wffc-storageclass.yaml  # StorageClass wffc: Longhorn, WaitForFirstConsumer
+├── 12-late-claim.yaml    # PVC late: 20Mi, class wffc
+├── 13-late-pod.yaml      # pod late-pod: the first consumer of late
+├── 14-cache-service.yaml      # headless Service cache
+├── 15-cache-statefulset.yaml  # StatefulSet cache: 2 nginx pods, one 30Mi PVC each
 └── README.md
 ```
 
@@ -108,6 +134,11 @@ kubectl apply -f 06-data-claim.yaml
 kubectl apply -f 07-writer-deployment.yaml
 kubectl apply -f 08-pv-small.yaml
 kubectl apply -f 10-consumer-fixed.yaml
+kubectl apply -f 11-wffc-storageclass.yaml
+kubectl apply -f 12-late-claim.yaml
+kubectl apply -f 13-late-pod.yaml
+kubectl apply -f 14-cache-service.yaml
+kubectl apply -f 15-cache-statefulset.yaml
 ```
 
 ## Verify
@@ -147,6 +178,18 @@ kubectl -n state delete deployment writer
 kubectl -n state wait --for=delete pod -l app=writer --timeout=60s
 kubectl -n state delete pvc data
 kubectl get pv "$PV_NAME"                           # NotFound
+
+# S6: check the claim before and after applying 13-late-pod.yaml
+kubectl -n state get pvc late                       # Pending, then Bound
+kubectl -n state describe pvc late | tail -4        # waiting for first consumer
+
+# S7: write a page into each pod, delete cache-0, and check that its page is still there
+kubectl -n state exec cache-0 -- sh -c 'echo "page of cache-0" > /usr/share/nginx/html/index.html'
+kubectl -n state exec cache-1 -- sh -c 'echo "page of cache-1" > /usr/share/nginx/html/index.html'
+kubectl -n state delete pod cache-0
+kubectl -n state wait --for=create pod/cache-0 --timeout=60s
+kubectl -n state wait --for=condition=Ready pod/cache-0 --timeout=120s
+kubectl -n state exec cache-1 -- curl -s --max-time 5 http://cache-0.cache.state.svc.cluster.local
 ```
 
 ## What broke and how I fixed it
@@ -156,15 +199,17 @@ kubectl get pv "$PV_NAME"                           # NotFound
 | 1 | Pod `vols` stuck in `ContainerCreating`: `unknown storage medium "memory"` | `medium` is case-sensitive, and the API server doesn't check its value | Changed it to `Memory` and recreated the pod |
 | 2 | PVC rejected: `unknown field "spec.accessModes"` | The file had `kind: Pod` instead of `kind: PersistentVolumeClaim` | Corrected `kind` and applied it again |
 | 4 | Pod ran with two bugs still in the PVC, on the wrong volume | The default class, Longhorn, accepts `ReadWriteMany` and created a new volume | Set `ReadWriteOnce` and `storageClassName: manual`, then recreated the PVC and pod |
+| 7 | `cache-0.cache.state.svc.cluster.local` didn't resolve (`curl` exit code 6), but the pods were `Running` | `serviceName: cache` was missing from the StatefulSet, so the pods had no DNS names | Added it and recreated the StatefulSet, because the field is immutable. The PVCs kept the data |
 
 ## Teardown
 
 ```bash
 kubectl delete namespace state
 kubectl delete pv log-pv pv-small
+kubectl delete storageclass wffc
 ```
 
-PVs and StorageClasses are cluster-scoped, so deleting the namespace doesn't delete `log-pv` or `pv-small`. The Longhorn PV behind `data` is deleted with its claim, because the class uses `reclaimPolicy: Delete`.
+PVs and StorageClasses are cluster-scoped, so deleting the namespace doesn't delete `log-pv`, `pv-small` or `wffc`. The Longhorn PVs are deleted with their claims, because their classes use `reclaimPolicy: Delete`.
 
 The `hostPath` folders stay on the node that ran the pods:
 
