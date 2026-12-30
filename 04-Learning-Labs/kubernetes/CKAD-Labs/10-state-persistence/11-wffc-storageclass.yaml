@@ -1,0 +1,11 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: wffc
+  namespace: state
+provisioner: driver.longhorn.io
+parameters:
+  numberOfReplicas: "2"
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Delete
+
