@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: cache
+  namespace: state
+spec:
+  clusterIP: None
+  selector:
+    app: cache
+  ports:
+    - port: 80
+
