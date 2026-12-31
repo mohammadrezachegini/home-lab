@@ -14,7 +14,7 @@ Hardening Kubernetes workloads with security contexts, Linux capabilities, least
 | S2 | Capabilities: drop ALL, add only what is needed | ✅ |
 | S3 | Least-privilege ServiceAccount with RBAC | ✅ |
 | S4 | Find why a Deployment has no pods | ✅ |
-| Final | Cleanup | ⬜ |
+| Final | Cleanup | ✅ |
 
 ## Namespaces
 
@@ -191,5 +191,7 @@ Expected: `3/3` and `200`.
 
 ```bash
 kubectl delete -f 00-namespaces.yaml
-sudo rm -r /opt/ckad/05
+kubectl get namespace secure caps
 ```
+
+Expected: `NotFound` for both. Every object in this lab is namespaced, so nothing else needs deleting. The answer file stays in `/opt/ckad/05`.
