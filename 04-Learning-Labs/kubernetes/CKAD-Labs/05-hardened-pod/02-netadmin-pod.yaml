@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: netadmin
+  namespace: caps
+  labels:
+    app: netadmin
+spec:
+  containers:
+  - name: netadmin
+    image: busybox:1.36
+    command: ["sleep", "3600"]
+    securityContext:
+      capabilities:
+        drop: ["ALL"]
+        add: ["NET_ADMIN", "SYS_TIME"]
+
+
+
