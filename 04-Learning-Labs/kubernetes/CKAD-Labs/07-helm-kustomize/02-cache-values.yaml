@@ -1,0 +1,9 @@
+global:
+  security:
+    allowInsecureImages: true
+image:
+  repository: bitnamilegacy/redis
+architecture: standalone
+master:
+  persistence:
+    enabled: false
