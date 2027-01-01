@@ -13,7 +13,7 @@ Package, install, upgrade and roll back applications with Helm, then manage the 
 | S1 | Find and inspect releases | ✅ |
 | S2 | Upgrade to an exact chart version, then roll back | ✅ |
 | S3 | Remove a failed release | ✅ |
-| S4 | Render manifests without installing | ⬜ |
+| S4 | Render manifests without installing | ✅ |
 | S5 | Build my own chart | ⬜ |
 | S6 | Kustomize base and overlays | ⬜ |
 | Final | Cleanup | ⬜ |
@@ -125,6 +125,23 @@ helm -n helm-a uninstall broken
 **Lesson:** a failed install isn't cleaned up. The release name stays in use, and its Service still held a load balancer IP. `helm install --rollback-on-failure` cleans up by itself.
 
 **Helm 4:** `helm ls -A` shows releases in every status. The Helm 3 flag `--all` no longer exists.
+
+## S4: Render without installing
+
+```bash
+helm template web bitnami/nginx --version 18.1.0 -n helm-a -f 01-web-values.yaml --set replicaCount=5 > /opt/ckad/07/rendered.yaml
+
+# one template only
+helm template web bitnami/nginx --version 18.1.0 -n helm-a -f 01-web-values.yaml --set replicaCount=5 --show-only templates/deployment.yaml
+```
+
+| Check | Result |
+|---|---|
+| Objects in the file | NetworkPolicy, PodDisruptionBudget, ServiceAccount, Secret, Service, Deployment |
+| Replicas in the file | 5 |
+| Replicas in the cluster | still 2, and no new revision |
+
+**Security:** `rendered.yaml` isn't in this repo. The chart generates a TLS certificate, so the rendered `Secret` contains a private key.
 
 ## Design decisions
 
