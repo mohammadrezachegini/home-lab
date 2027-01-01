@@ -12,7 +12,7 @@ Package, install, upgrade and roll back applications with Helm, then manage the 
 | Step 0 | Install Helm, create namespaces, install two releases | ✅ |
 | S1 | Find and inspect releases | ✅ |
 | S2 | Upgrade to an exact chart version, then roll back | ✅ |
-| S3 | Remove a failed release | ⬜ |
+| S3 | Remove a failed release | ✅ |
 | S4 | Render manifests without installing | ⬜ |
 | S5 | Build my own chart | ⬜ |
 | S6 | Kustomize base and overlays | ⬜ |
@@ -101,6 +101,30 @@ helm -n helm-a rollback web 1
 | 4 | `nginx-18.1.0` | deployed | Rollback to 1: `LoadBalancer` again |
 
 **Lesson:** `--reuse-values` also keeps the old chart's defaults. The chart moved to app version 1.27.3, but the pods still ran the `1.27.0-debian-12-r1` image. `--reset-then-reuse-values` keeps my values and takes the new chart's defaults.
+
+## S3: Remove a failed release
+
+```bash
+# fails on purpose: the image tag doesn't exist
+helm -n helm-a install broken bitnami/nginx --version 18.1.0 -f 01-web-values.yaml --set image.tag=doesntexist --wait --timeout 30s
+
+# what a failed install leaves behind
+helm ls -A --failed
+kubectl -n helm-a get deployments.apps,service,pods -l app.kubernetes.io/instance=broken
+
+# remove the objects and the release history
+helm -n helm-a uninstall broken
+```
+
+| Check | Before uninstall | After uninstall |
+|---|---|---|
+| `helm ls -A` | `broken`, status `failed` | not listed |
+| Objects with `instance=broken` | Deployment `0/1`, Service with an external IP, pod in `Init:ImagePullBackOff` | none |
+| Helm secrets in `helm-a` | `web` and `broken` | only `web`, `v1` to `v4` |
+
+**Lesson:** a failed install isn't cleaned up. The release name stays in use, and its Service still held a load balancer IP. `helm install --rollback-on-failure` cleans up by itself.
+
+**Helm 4:** `helm ls -A` shows releases in every status. The Helm 3 flag `--all` no longer exists.
 
 ## Design decisions
 
