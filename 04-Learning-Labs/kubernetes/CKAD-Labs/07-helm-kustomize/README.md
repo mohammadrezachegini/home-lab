@@ -15,8 +15,8 @@ Package, install, upgrade and roll back applications with Helm, then manage the 
 | S3 | Remove a failed release | ✅ |
 | S4 | Render manifests without installing | ✅ |
 | S5 | Build my own chart | ✅ |
-| S6 | Kustomize base and overlays | ⬜ |
-| Final | Cleanup | ⬜ |
+| S6 | Kustomize base and overlays | ✅ |
+| Final | Cleanup | ✅ |
 
 ## Tools
 
@@ -43,6 +43,9 @@ Package, install, upgrade and roll back applications with Helm, then manage the 
 | `myapp/Chart.yaml` | Name and version of my chart |
 | `myapp/values.yaml` | Defaults: `replicas`, `image`, `env` |
 | `myapp/templates/deployment.yaml` | Deployment template, with a loop over `env` |
+| `kust/base/` | Shared Deployment and Service |
+| `kust/overlays/dev/` | Dev differences: prefix, namespace, label |
+| `kust/overlays/prod/` | Prod differences: also 4 replicas, nginx 1.27, generated ConfigMap |
 
 ## Setup
 
@@ -174,11 +177,83 @@ kubectl -n myapp exec deployment/myapp -- env | grep -E 'APP_ENV|LOG_LEVEL|MAX_I
 helm template myapp ./myapp --set replicas=3 | kubectl -n default apply --dry-run=server -f -
 ```
 
+## S6: Kustomize base and overlays
+
+```text
+kust/
+├── base/
+│   ├── deployment.yaml
+│   ├── service.yaml
+│   └── kustomization.yaml
+└── overlays/
+    ├── dev/
+    │   ├── namespace.yaml
+    │   └── kustomization.yaml
+    └── prod/
+        ├── namespace.yaml
+        ├── env-patch.yaml
+        └── kustomization.yaml
+```
+
+| | dev | prod |
+|---|---|---|
+| Name | `dev-web` | `prod-web` |
+| Namespace | `dev` | `prod` |
+| Label | `env=dev` | `env=prod` |
+| Replicas | 1 | 4 |
+| Image | `nginx:1.25` | `nginx:1.27` |
+| ConfigMap | none | `prod-app-<hash>` with `MODE=prod` |
+
+```bash
+# render only
+kubectl kustomize kust/overlays/dev
+kubectl kustomize kust/overlays/prod
+
+# apply prod with one command
+kubectl apply -k kust/overlays/prod
+
+kubectl -n prod rollout status deployment/prod-web --timeout=120s
+kubectl -n prod get pods --show-labels
+kubectl -n prod exec deployment/prod-web -- env | grep MODE
+```
+
+Only prod is applied. Dev is rendered to check it.
+
+**Lesson:** the ConfigMap name has a hash of its content. When the content changes, the name changes, and the Deployment rolls out new pods by itself.
+
+## Cleanup
+
+```bash
+helm -n helm-a uninstall web
+helm -n helm-b uninstall cache
+helm -n myapp uninstall myapp
+
+# also deletes the prod namespace, because it is part of the overlay
+kubectl delete -k kust/overlays/prod
+
+kubectl delete -f 00-namespaces.yaml
+
+# helm uninstall does not remove a namespace made with --create-namespace
+kubectl delete namespace myapp
+```
+
+Helm, the `bitnami` repository and the answer files in `/opt/ckad/07` stay on `thor`.
+
+## Helm or Kustomize?
+
+| | Helm | Kustomize |
+|---|---|---|
+| Method | Templates + values | Plain YAML + changes on top |
+| Release history and rollback | Yes | No, use git |
+| Install a separate tool | Yes | No, built into `kubectl` |
+| Good for | Apps that other people install | My own app in several environments |
+
 ## Design decisions
 
 - **`bitnamilegacy` images:** Bitnami moved its old versioned images there. They get no security updates, so this lab is the only place I use them.
 - **Pinned chart versions:** the same chart and image are installed every time.
 - **No Redis persistence:** this is throwaway data, so it doesn't need a Longhorn volume.
+- **Namespace inside each overlay:** one `kubectl apply -k` is enough on an empty cluster. The trade-off is that `kubectl delete -k` also deletes the namespace.
 - **`replicaCount` passed with `--set`:** S2 tests whether this value survives an upgrade.
 
 ## What broke and how I fixed it
@@ -194,3 +269,5 @@ helm template myapp ./myapp --set replicas=3 | kubectl -n default apply --dry-ru
 | `selector does not match template labels` | Typo in `matchLabels`: `app.kubernets.io/instance` | `app.kubernetes.io/instance` |
 | `cannot reuse a name that is still in use` | The failed install was still recorded as a release | `helm -n default uninstall myapp`, then install again |
 | `myapp` was installed in `default` | I forgot `-n myapp`. `--create-namespace` doesn't choose a namespace | `-n myapp --create-namespace` |
+| `invalid Kustomization: json: unknown field "image"` | The key is a list, so its name is plural | `images` |
+| Prod render showed Namespace `Prod` and names like `web-web` | Wrong values in the prod overlay | Namespace `prod` in lowercase, `namePrefix: prod-` |
