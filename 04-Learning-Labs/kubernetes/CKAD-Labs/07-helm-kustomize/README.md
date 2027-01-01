@@ -1,0 +1,121 @@
+# CKAD Lab 07: Helm + Kustomize
+
+Package, install, upgrade and roll back applications with Helm, then manage the same kind of app per environment with Kustomize. Runs on my K3s home lab.
+
+**Exam domain:** Application Deployment (20%)
+**Course:** Mumshad Mannambeth, CKAD §10 Helm Fundamentals and §11 Kustomize
+
+## Progress
+
+| Step | Topic | Status |
+|---|---|---|
+| Step 0 | Install Helm, create namespaces, install two releases | ✅ |
+| S1 | Find and inspect releases | ✅ |
+| S2 | Upgrade to an exact chart version, then roll back | ✅ |
+| S3 | Remove a failed release | ⬜ |
+| S4 | Render manifests without installing | ⬜ |
+| S5 | Build my own chart | ⬜ |
+| S6 | Kustomize base and overlays | ⬜ |
+| Final | Cleanup | ⬜ |
+
+## Tools
+
+| Tool | Version | Notes |
+|---|---|---|
+| Helm | v4.3.3 | Installed on `thor` with the official `get-helm-4` script |
+| Kustomize | built into `kubectl` | `kubectl kustomize` and `kubectl apply -k` |
+
+## Releases
+
+| Release | Namespace | Chart | App version | Settings |
+|---|---|---|---|---|
+| `web` | `helm-a` | `bitnami/nginx` 18.1.0 | 1.27.0 | 2 replicas, `LoadBalancer` Service |
+| `cache` | `helm-b` | `bitnami/redis` 20.6.0 | 7.4.1 | standalone, no persistence |
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `00-namespaces.yaml` | Namespaces `helm-a` and `helm-b` |
+| `01-web-values.yaml` | Image override for the `web` release |
+| `02-cache-values.yaml` | Image override, standalone mode, no persistence for `cache` |
+
+## Setup
+
+```bash
+kubectl apply -f 00-namespaces.yaml
+
+helm repo add bitnami https://charts.bitnami.com/bitnami
+helm repo update
+
+helm -n helm-a install web bitnami/nginx --version 18.1.0 -f 01-web-values.yaml --set replicaCount=2
+helm -n helm-b install cache bitnami/redis --version 20.6.0 -f 02-cache-values.yaml
+```
+
+## Verify
+
+```bash
+kubectl -n helm-a rollout status deployment/web-nginx --timeout=180s
+kubectl -n helm-b rollout status statefulset/cache-redis-master --timeout=180s
+kubectl -n helm-a get pods,service
+kubectl -n helm-b get pods,pvc
+```
+
+## S1: Find and inspect releases
+
+```bash
+# every release, in every namespace
+helm ls -A
+
+# chart version only
+helm -n helm-b get metadata cache | awk '$1=="VERSION:"{print $2}' > /opt/ckad/07/cache-version.txt
+
+# user-supplied values as clean YAML
+helm -n helm-a get values web -o yaml > /opt/ckad/07/web-values.yaml
+```
+
+| Check | Result |
+|---|---|
+| Chart version of `cache` | `20.6.0` |
+| User-supplied values of `web` | image override and `replicaCount: 2` |
+| Computed values of `web` (`--all`) | 276 lines, because the chart defaults are included |
+
+## S2: Upgrade to an exact version, then roll back
+
+```bash
+helm search repo bitnami/nginx --versions | grep 18.2.6
+
+# upgrade: exact chart version, one new value, old values kept
+helm -n helm-a upgrade web bitnami/nginx --version 18.2.6 --reuse-values --set service.type=NodePort
+
+# roll back to revision 1
+helm -n helm-a history web
+helm -n helm-a rollback web 1
+```
+
+| Revision | Chart | Status | What happened |
+|---|---|---|---|
+| 1 | `nginx-18.1.0` | superseded | Install |
+| 2 | `nginx-18.2.6` | failed | Upgrade was interrupted (`context canceled`) |
+| 3 | `nginx-18.2.6` | superseded | Upgrade: `NodePort`, still 2 replicas |
+| 4 | `nginx-18.1.0` | deployed | Rollback to 1: `LoadBalancer` again |
+
+**Lesson:** `--reuse-values` also keeps the old chart's defaults. The chart moved to app version 1.27.3, but the pods still ran the `1.27.0-debian-12-r1` image. `--reset-then-reuse-values` keeps my values and takes the new chart's defaults.
+
+## Design decisions
+
+- **`bitnamilegacy` images:** Bitnami moved its old versioned images there. They get no security updates, so this lab is the only place I use them.
+- **Pinned chart versions:** the same chart and image are installed every time.
+- **No Redis persistence:** this is throwaway data, so it doesn't need a Longhorn volume.
+- **`replicaCount` passed with `--set`:** S2 tests whether this value survives an upgrade.
+
+## What broke and how I fixed it
+
+| Problem | Cause | Fix |
+|---|---|---|
+| `"helm repo add" requires 2 arguments` | I gave the URL but no local name | `helm repo add bitnami <url>` |
+| `expected at most two arguments, unexpected arguments: 01-web-values.yaml` | I forgot `-f` before the values file, so Helm read it as a third argument | `-f 01-web-values.yaml` |
+| `the server doesn't have a resource type "values"` | I ran `kubectl get values`. Values belong to Helm, not to the Kubernetes API | `helm get values` |
+| `unknown shorthand flag: 'l' in -ll` | I typed `-all` with one dash, so Helm read it as `-a -l -l` | `--all` or `-a` |
+| Revision 2: `Upgrade "web" failed: context canceled` | The `helm upgrade` command was interrupted before it finished | Ran the same upgrade again, which became revision 3 |
+| `arguments in resource/name form must have a single resource and name` | I put a space after the comma in `deployments.apps, service` | `deployments.apps,service` |
