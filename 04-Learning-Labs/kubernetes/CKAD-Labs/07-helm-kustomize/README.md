@@ -14,7 +14,7 @@ Package, install, upgrade and roll back applications with Helm, then manage the 
 | S2 | Upgrade to an exact chart version, then roll back | ✅ |
 | S3 | Remove a failed release | ✅ |
 | S4 | Render manifests without installing | ✅ |
-| S5 | Build my own chart | ⬜ |
+| S5 | Build my own chart | ✅ |
 | S6 | Kustomize base and overlays | ⬜ |
 | Final | Cleanup | ⬜ |
 
@@ -31,6 +31,7 @@ Package, install, upgrade and roll back applications with Helm, then manage the 
 |---|---|---|---|---|
 | `web` | `helm-a` | `bitnami/nginx` 18.1.0 | 1.27.0 | 2 replicas, `LoadBalancer` Service |
 | `cache` | `helm-b` | `bitnami/redis` 20.6.0 | 7.4.1 | standalone, no persistence |
+| `myapp` | `myapp` | `./myapp` 0.1.0 | 1.27 | my own chart, 3 replicas |
 
 ## Files
 
@@ -39,6 +40,9 @@ Package, install, upgrade and roll back applications with Helm, then manage the 
 | `00-namespaces.yaml` | Namespaces `helm-a` and `helm-b` |
 | `01-web-values.yaml` | Image override for the `web` release |
 | `02-cache-values.yaml` | Image override, standalone mode, no persistence for `cache` |
+| `myapp/Chart.yaml` | Name and version of my chart |
+| `myapp/values.yaml` | Defaults: `replicas`, `image`, `env` |
+| `myapp/templates/deployment.yaml` | Deployment template, with a loop over `env` |
 
 ## Setup
 
@@ -143,6 +147,33 @@ helm template web bitnami/nginx --version 18.1.0 -n helm-a -f 01-web-values.yaml
 
 **Security:** `rendered.yaml` isn't in this repo. The chart generates a TLS certificate, so the rendered `Secret` contains a private key.
 
+## S5: Build my own chart
+
+Every key in the `env` map becomes a container environment variable:
+
+```yaml
+env:
+  {{- range $key, $value := .Values.env }}
+  - name: {{ $key }}
+    value: {{ $value | quote }}
+  {{- end }}
+```
+
+```bash
+helm lint ./myapp
+helm template myapp ./myapp --set replicas=3
+helm install myapp ./myapp -n myapp --create-namespace --set replicas=3
+
+kubectl -n myapp rollout status deployment/myapp --timeout=120s
+kubectl -n myapp exec deployment/myapp -- env | grep -E 'APP_ENV|LOG_LEVEL|MAX_ITEMS'
+```
+
+**Lesson:** `helm lint` and `helm template` don't catch a selector that doesn't match the pod labels. Only the API server does. This checks it without creating anything:
+
+```bash
+helm template myapp ./myapp --set replicas=3 | kubectl -n default apply --dry-run=server -f -
+```
+
 ## Design decisions
 
 - **`bitnamilegacy` images:** Bitnami moved its old versioned images there. They get no security updates, so this lab is the only place I use them.
@@ -160,3 +191,6 @@ helm template web bitnami/nginx --version 18.1.0 -n helm-a -f 01-web-values.yaml
 | `unknown shorthand flag: 'l' in -ll` | I typed `-all` with one dash, so Helm read it as `-a -l -l` | `--all` or `-a` |
 | Revision 2: `Upgrade "web" failed: context canceled` | The `helm upgrade` command was interrupted before it finished | Ran the same upgrade again, which became revision 3 |
 | `arguments in resource/name form must have a single resource and name` | I put a space after the comma in `deployments.apps, service` | `deployments.apps,service` |
+| `selector does not match template labels` | Typo in `matchLabels`: `app.kubernets.io/instance` | `app.kubernetes.io/instance` |
+| `cannot reuse a name that is still in use` | The failed install was still recorded as a release | `helm -n default uninstall myapp`, then install again |
+| `myapp` was installed in `default` | I forgot `-n myapp`. `--create-namespace` doesn't choose a namespace | `-n myapp --create-namespace` |

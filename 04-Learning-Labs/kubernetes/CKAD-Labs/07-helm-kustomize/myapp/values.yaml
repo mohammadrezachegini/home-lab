@@ -1,0 +1,9 @@
+replicas: 1
+
+image:
+  repository: nginx
+  tag: "1.27"
+env:
+  APP_ENV: lab
+  LOG_LEVEL: debug
+  MAX_ITEMS: 10
