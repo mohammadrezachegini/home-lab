@@ -3,8 +3,10 @@ kind: Backup
 metadata:
   name: nightly-db
   namespace: ext
+  labels:
+    tier: critical
 spec:
-  schedule: "0 2 * * *"
+  schedule: "0 2 * * *"     
   target: postgres
-  retentionDays: 30
-  compress: true
+  retentionDays: 14         
+  compress: true          
