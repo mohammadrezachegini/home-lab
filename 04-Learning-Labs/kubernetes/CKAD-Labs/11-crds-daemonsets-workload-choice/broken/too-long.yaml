@@ -1,0 +1,9 @@
+apiVersion: ops.example.com/v1
+kind: Backup
+metadata:
+  name: too-long
+  namespace: ext
+spec:
+  schedule: "0 2 * * *"
+  target: postgres
+  retentionDays: 365        # maximum is 90

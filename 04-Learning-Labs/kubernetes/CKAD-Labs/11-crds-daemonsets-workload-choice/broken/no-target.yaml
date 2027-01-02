@@ -1,0 +1,8 @@
+apiVersion: ops.example.com/v1
+kind: Backup
+metadata:
+  name: no-target
+  namespace: ext
+spec:
+  schedule: "0 2 * * *"
+  # target is missing on purpose

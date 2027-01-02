@@ -1,0 +1,9 @@
+apiVersion: ops.example.com/v1
+kind: Backup
+metadata:
+  name: weekly
+  namespace: ext
+spec:
+  schedule: "0 3 * * 0"     # Sundays at 03:00
+  target: postgres
+  # no retentionDays: the API server fills in the default
