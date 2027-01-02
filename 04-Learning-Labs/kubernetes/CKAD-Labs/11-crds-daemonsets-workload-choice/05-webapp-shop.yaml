@@ -1,0 +1,8 @@
+apiVersion: apps.example.com/v1
+kind: WebApp
+metadata:
+  name: shop
+  namespace: ext
+spec:
+  image: nginx:1.27
+  replicas: 3
