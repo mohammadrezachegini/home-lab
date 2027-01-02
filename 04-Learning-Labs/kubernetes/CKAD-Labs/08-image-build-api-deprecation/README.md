@@ -14,6 +14,7 @@ Building, tagging and exporting container images with Podman, and moving old Kub
 | S2 | Multi-stage, non-root Dockerfile | Done |
 | S3 | Fix deprecated manifests | Done |
 | S4 | Find API versions with `kubectl` only | Done |
+| Final | Cleanup | Done |
 
 ## Rules for this lab
 
@@ -158,6 +159,18 @@ kubectl api-resources | grep -E '^(cronjobs|ingresses|poddisruptionbudgets|horiz
 - `kubectl api-resources` connects each kind to its API version. `kubectl api-versions` lists only the versions, without kinds.
 - A typo in one of the names gives no error, only a missing line. Count the lines.
 - For one kind, `kubectl explain <kind>` is quicker.
+
+## Cleanup
+
+```bash
+kubectl delete -f 00-namespace.yaml
+podman rmi localhost/myapp:v2 localhost/myapp:latest localhost/myapp:v2-multi
+podman image prune -f
+podman rmi docker.io/library/python:3.12-slim
+rm /opt/ckad/08/myapp-v2.tar
+```
+
+`podman image prune -f` removed three unnamed images from the S2 builder stage. Deleting the tags does not remove them.
 
 ## Design decisions
 
