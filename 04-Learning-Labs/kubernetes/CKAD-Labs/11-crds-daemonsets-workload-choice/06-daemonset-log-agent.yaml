@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: log-agent
+  namespace: ext
+  labels:
+    app: log-agent
+spec:
+  selector:
+    matchLabels:
+      app: log-agent          
+  template:
+    metadata:
+      labels:
+        app: log-agent
+    spec:
+      containers:
+      - name: busybox
+        image: busybox:1.36
+        command:
+        - sh
+        - -c
+        - while true; do date; sleep 30; done
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+        volumeMounts:
+        - name: varlog        
+          mountPath: /host/var/log
+          readOnly: true
+      volumes:
+      - name: varlog
+        hostPath:
+          path: /var/log
