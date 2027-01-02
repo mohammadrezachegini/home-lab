@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: ssd-agent
+  namespace: ext
+  labels:
+    app: ssd-agent
+spec:
+  selector:
+    matchLabels:
+      app: ssd-agent
+  template:
+    metadata:
+      labels:
+        app: ssd-agent
+    spec:
+      terminationGracePeriodSeconds: 5    
+      nodeSelector:
+        disk: ssd
+      containers:
+      - name: busybox
+        image: busybox:1.36
+        command:
+        - sh
+        - -c
+        - while true; do date; sleep 30; done
