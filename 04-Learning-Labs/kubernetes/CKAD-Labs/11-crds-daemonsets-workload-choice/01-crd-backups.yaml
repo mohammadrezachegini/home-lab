@@ -36,7 +36,7 @@ spec:
                   type: string
                 target:
                   type: string
-                rententionDays:
+                retentionDays:
                   type: integer
                   minimum: 1
                   maximum: 90
