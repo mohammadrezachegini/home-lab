@@ -19,9 +19,9 @@ spec:
       - name: Schedule
         type: string
         jsonPath: .spec.schedule
-      - name: Rentention
+      - name: Retention
         type: integer
-        jsonPath: .spec.rententionDays
+        jsonPath: .spec.retentionDays
       schema:
         openAPIV3Schema:
           type: object

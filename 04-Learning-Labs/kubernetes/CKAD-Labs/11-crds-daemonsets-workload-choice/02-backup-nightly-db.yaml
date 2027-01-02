@@ -1,0 +1,10 @@
+apiVersion: ops.example.com/v1
+kind: Backup
+metadata:
+  name: nightly-db
+  namespace: ext
+spec:
+  schedule: "0 2 * * *"
+  target: postgres
+  retentionDays: 30
+  compress: true
